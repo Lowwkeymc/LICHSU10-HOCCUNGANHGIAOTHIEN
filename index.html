@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học Cùng Anh Giáo Thiện - Bí Kíp 10Đ Lịch Sử</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        paper: '#F9F8F6',
+                        ink: '#2C2A29',
+                        accent: '#1E40AF', // Deep blue for trust/authority
+                        highlight: '#DBEAFE', // Light blue
+                        subtle: '#F1F5F9'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: theme('colors.paper');
+            color: theme('colors.ink');
+        }
+        
+        .nav-item {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .nav-item.active {
+            font-weight: 600;
+            color: theme('colors.accent');
+            border-left: 4px solid theme('colors.accent');
+            padding-left: 0.75rem;
+        }
+        
+        .section-content {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        
+        .section-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 650px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        .roadmap-node {
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .roadmap-node:hover, .roadmap-node.active-node {
+            transform: scale(1.05);
+            background-color: theme('colors.accent');
+            color: white;
+            border-color: theme('colors.accent');
+        }
+
+        .quiz-option {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quiz-option.eliminated {
+            opacity: 0.5;
+            text-decoration: line-through;
+            background-color: #fee2e2; 
+        }
+        .quiz-option.correct {
+            background-color: #dcfce7;
+            border-color: #22c55e;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Chosen Palette: Professional Deep Blue & Neutral Paper -->
+    <!-- Application Structure Plan: Cấu trúc ứng dụng được thiết kế dạng Dashboard với menu bên trái giúp người học dễ dàng chuyển đổi giữa các module kiến thức. Thay vì trình bày như một tệp văn bản dài, cấu trúc này giúp chia nhỏ lộ trình "10 điểm" thành các bước: Tư duy -> Cấu trúc -> Lộ trình -> Thực chiến, tăng khả năng tiếp thu và tương tác. -->
+    <!-- Visualization & Content Choices: 
+         - Score Chart: Biểu diễn xu hướng điểm số bằng Line Chart (Chart.js) để nhấn mạnh độ khó.
+         - Structure Chart: Doughnut Chart (Chart.js) phân rã tỉ lệ nội dung đề thi.
+         - Roadmap: Sử dụng các nút bấm tương tác HTML/CSS để người dùng tự khám phá từng giai đoạn.
+         - Quiz: Logic JS xử lý chọn đáp án và loại trừ phương án sai thực tế.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <!-- Sidebar Navigation -->
+    <nav class="w-72 bg-white border-r border-gray-200 p-8 flex flex-col justify-between hidden md:flex">
+        <div>
+            <div class="mb-10">
+                <h1 class="font-serif text-xl font-bold text-accent leading-tight">HỌC CÙNG<br>ANH GIÁO THIỆN</h1>
+                <div class="h-1 w-12 bg-accent mt-2"></div>
+            </div>
+            <ul class="space-y-6 text-sm font-medium" id="nav-menu">
+                <li class="nav-item active flex items-center" data-target="overview">
+                    <span>💡 Tổng Quan & Tư Duy</span>
+                </li>
+                <li class="nav-item flex items-center" data-target="structure">
+                    <span>📊 Cấu Trúc Đề Thi</span>
+                </li>
+                <li class="nav-item flex items-center" data-target="roadmap">
+                    <span>🛣️ Lộ Trình Ôn Tập</span>
+                </li>
+                <li class="nav-item flex items-center" data-target="tactics">
+                    <span>⚡ Chiến Thuật 10 Điểm</span>
+                </li>
+            </ul>
+        </div>
+        <div class="pt-6 border-t border-gray-100 text-[10px] text-gray-400 uppercase tracking-widest">
+            © Đội ngũ Học Cùng Anh Giáo Thiện
+        </div>
+    </nav>
+
+    <!-- Mobile Header -->
+    <div class="md:hidden fixed top-0 w-full bg-white border-b border-gray-200 z-50 flex justify-between items-center p-4">
+        <h1 class="font-bold text-accent text-sm">HỌC CÙNG ANH GIÁO THIỆN</h1>
+        <select id="mobile-nav" class="bg-gray-100 text-xs p-2 rounded outline-none border border-gray-200">
+            <option value="overview">Tổng Quan & Tư Duy</option>
+            <option value="structure">Cấu Trúc Đề Thi</option>
+            <option value="roadmap">Lộ Trình Ôn Tập</option>
+            <option value="tactics">Chiến Thuật Phòng Thi</option>
+        </select>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto p-6 md:p-16 mt-16 md:mt-0" id="main-content">
+        
+        <!-- SECTION: OVERVIEW -->
+        <section id="overview" class="section-content active max-w-5xl mx-auto">
+            <header class="mb-12">
+                <h2 class="text-xs uppercase tracking-[0.3em] text-accent font-bold mb-3">Tài liệu độc quyền</h2>
+                <h3 class="text-4xl md:text-5xl font-serif text-ink mb-6">Bí Kíp 10Đ Lịch Sử</h3>
+                <p class="text-lg text-gray-500 italic mb-4">"Soạn bởi Đội ngũ Học Cùng Anh Giáo Thiện"</p>
+                <div class="h-1.5 w-24 bg-accent/20 rounded"></div>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10 mb-16">
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                    <h4 class="font-bold text-xl mb-4 flex items-center">
+                        <span class="mr-2">❌</span> Đừng để trượt oan
+                    </h4>
+                    <ul class="space-y-4 text-gray-600">
+                        <li class="flex items-start"><span class="text-red-500 mr-2">•</span> Cố gắng học thuộc từng dấu phẩy trong SGK nhưng không hiểu bản chất.</li>
+                        <li class="flex items-start"><span class="text-red-500 mr-2">•</span> Bỏ qua các từ khóa "quyết định", "tiên quyết", "cơ bản".</li>
+                        <li class="flex items-start"><span class="text-red-500 mr-2">•</span> Chủ quan với phần Lịch sử thế giới - kho điểm dễ lấy.</li>
+                    </ul>
+                </div>
+                <div class="bg-accent text-white p-8 rounded-2xl shadow-lg">
+                    <h4 class="font-bold text-xl mb-4 flex items-center">
+                        <span class="mr-2">✅</span> Công thức 10 điểm
+                    </h4>
+                    <ul class="space-y-4 text-blue-50px">
+                        <li class="flex items-start"><span class="text-highlight mr-2">•</span> Nắm vững sợi chỉ đỏ xuyên suốt các giai đoạn lịch sử.</li>
+                        <li class="flex items-start"><span class="text-highlight mr-2">•</span> Rèn luyện tư duy phản biện và so sánh các văn kiện.</li>
+                        <li class="flex items-start"><span class="text-highlight mr-2">•</span> Làm chủ kỹ năng loại trừ phương án nhiễu cực nhanh.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mb-12">
+                <h4 class="font-bold text-2xl mb-8 text-center font-serif text-ink">Phân bố điểm số qua các kỳ thi</h4>
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                    <div class="chart-container">
+                        <canvas id="scoreChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: EXAM STRUCTURE -->
+        <section id="structure" class="section-content max-w-5xl mx-auto">
+            <header class="mb-12">
+                <h2 class="text-xs uppercase tracking-[0.3em] text-accent font-bold mb-3">Ma trận kiến thức</h2>
+                <h3 class="text-4xl font-serif text-ink mb-6">Phân Tích Cấu Trúc Đề Thi</h3>
+                <p class="text-gray-600 text-lg max-w-3xl">Đội ngũ Anh Giáo Thiện đã phân tích hàng nghìn câu hỏi từ các năm để rút ra tỉ lệ vàng cho việc ôn luyện. Đừng học lan man, hãy tập trung vào trọng tâm!</p>
+            </header>
+
+            <div class="flex flex-col lg:flex-row gap-12 items-center mb-16">
+                <div class="w-full lg:w-1/2">
+                    <div class="chart-container" style="height: 350px;">
+                        <canvas id="structureChart"></canvas>
+                    </div>
+                </div>
+                <div class="w-full lg:w-1/2 grid gap-6">
+                    <div class="p-6 rounded-xl bg-white border-l-8 border-accent shadow-sm">
+                        <h4 class="font-bold text-accent mb-2">Trọng tâm VN (1919 - 1975)</h4>
+                        <p class="text-sm text-gray-500 italic mb-2">Chiếm 70% số câu hỏi</p>
+                        <p class="text-gray-600">Đây là vùng "đất dữ" chứa các câu hỏi Vận dụng cao. Cần nắm cực chắc các mốc 1930, 1945, 1954 và 1975.</p>
+                    </div>
+                    <div class="p-6 rounded-xl bg-white border-l-8 border-highlight shadow-sm">
+                        <h4 class="font-bold text-gray-700 mb-2">Lịch sử Thế giới (1945 - 2000)</h4>
+                        <p class="text-sm text-gray-500 italic mb-2">Chiếm 20% số câu hỏi</p>
+                        <p class="text-gray-600">Phần lớn là câu hỏi nhận biết. Tuyệt đối không được để mất điểm ở phần này.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: ROADMAP -->
+        <section id="roadmap" class="section-content max-w-5xl mx-auto">
+            <header class="mb-12">
+                <h2 class="text-xs uppercase tracking-[0.3em] text-accent font-bold mb-3">Kế hoạch hành động</h2>
+                <h3 class="text-4xl font-serif text-ink mb-6">Lộ Trình Ôn Tập Hiệu Quả</h3>
+                <p class="text-gray-600 text-lg mb-8">Một hành trình vạn dặm bắt đầu từ một bước chân đúng đắn. Hãy chọn giai đoạn bạn đang đứng để nhận lời khuyên từ Anh Giáo Thiện.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                <div class="roadmap-node border-2 border-gray-200 bg-white p-6 rounded-2xl text-center active-node shadow-sm" onclick="showRoadmapDetail('phase1', this)">
+                    <div class="text-3xl mb-3">🌱</div>
+                    <h4 class="font-bold text-lg">Xây Nền Tảng</h4>
+                    <p class="text-xs text-gray-400 mt-2">Giai đoạn học mới</p>
+                </div>
+                <div class="roadmap-node border-2 border-gray-200 bg-white p-6 rounded-2xl text-center shadow-sm" onclick="showRoadmapDetail('phase2', this)">
+                    <div class="text-3xl mb-3">🚀</div>
+                    <h4 class="font-bold text-lg">Tổng Ôn Chuyên Đề</h4>
+                    <p class="text-xs text-gray-400 mt-2">Giai đoạn xâu chuỗi</p>
+                </div>
+                <div class="roadmap-node border-2 border-gray-200 bg-white p-6 rounded-2xl text-center shadow-sm" onclick="showRoadmapDetail('phase3', this)">
+                    <div class="text-3xl mb-3">🎯</div>
+                    <h4 class="font-bold text-lg">Luyện Đề Thực Chiến</h4>
+                    <p class="text-xs text-gray-400 mt-2">Giai đoạn bứt tốc</p>
+                </div>
+            </div>
+
+            <div id="roadmap-detail-box" class="bg-white p-10 rounded-3xl shadow-xl border-t-8 border-accent min-h-[250px] transition-all duration-300">
+                <h4 class="text-2xl font-bold mb-6 text-accent">Giai đoạn 1: Bao phủ kiến thức Sách Giáo Khoa</h4>
+                <div class="grid md:grid-cols-2 gap-8 text-gray-700">
+                    <ul class="space-y-4">
+                        <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Đọc hiểu bản chất từng bài học trong SGK.</li>
+                        <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Vẽ sơ đồ tư duy ngay sau khi học xong một chương.</li>
+                    </ul>
+                    <ul class="space-y-4">
+                        <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Nắm vững mốc thời gian chính (Năm).</li>
+                        <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Làm bài tập trắc nghiệm cơ bản mức độ nhận biết.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: TACTICS -->
+        <section id="tactics" class="section-content max-w-5xl mx-auto">
+            <header class="mb-12">
+                <h2 class="text-xs uppercase tracking-[0.3em] text-accent font-bold mb-3">Mẹo phòng thi</h2>
+                <h3 class="text-4xl font-serif text-ink mb-6">Chiến Thuật Giải Đề Cực NhanH</h3>
+                <p class="text-gray-600 text-lg">Kiến thức là súng, kỹ năng là đạn. Để hạ gục điểm 10, bạn cần những "chiêu thức" đặc biệt này.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+                <div class="p-8 bg-white rounded-2xl shadow-sm border border-gray-100 flex gap-6">
+                    <div class="bg-highlight w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0 text-2xl">⏳</div>
+                    <div>
+                        <h4 class="font-bold text-xl mb-2">Quy tắc 30-10-10</h4>
+                        <p class="text-gray-600 text-sm">30 phút đầu dứt điểm 32 câu đầu. 10 phút tiếp theo dành cho 8 câu khó nhất. 10 phút cuối rà soát và tô phiếu đáp án.</p>
+                    </div>
+                </div>
+                <div class="p-8 bg-white rounded-2xl shadow-sm border border-gray-100 flex gap-6">
+                    <div class="bg-highlight w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0 text-2xl">🗝️</div>
+                    <div>
+                        <h4 class="font-bold text-xl mb-2">Tư duy "Từ khóa"</h4>
+                        <p class="text-gray-600 text-sm">Luôn gạch chân từ khóa hỏi về: Thời gian, Bản chất (Chính trị/Kinh tế), Quy mô (Toàn quốc/Cục bộ).</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Practice -->
+            <div class="bg-gray-100 p-10 rounded-3xl">
+                <h4 class="text-center font-bold text-2xl mb-8 font-serif">Luyện kỹ năng loại trừ cùng Anh Giáo Thiện</h4>
+                <div class="bg-white p-8 rounded-2xl shadow-md">
+                    <p class="font-bold text-lg mb-6 leading-relaxed">Câu hỏi: Nhận xét nào sau đây là đúng về cuộc Tổng khởi nghĩa tháng Tám năm 1945 ở Việt Nam?</p>
+                    <div class="space-y-4" id="quiz-container">
+                        <div class="quiz-option border-2 border-gray-100 p-4 rounded-xl hover:border-accent" onclick="handleQuiz(this, false, 'Sai. Cách mạng tháng Tám không sử dụng hình thức bạo động vũ trang đơn thuần mà kết hợp chính trị và vũ trang.')">
+                            A. Là một cuộc cách mạng bạo động vũ trang đơn thuần.
+                        </div>
+                        <div class="quiz-option border-2 border-gray-100 p-4 rounded-xl hover:border-accent" onclick="handleQuiz(this, true, 'Tuyệt vời! Đây là cuộc cách mạng kết hợp hài hòa giữa lực lượng chính trị và lực lượng vũ trang, giữa nông thôn và thành thị.')">
+                            B. Có sự kết hợp giữa lực lượng chính trị và lực lượng vũ trang.
+                        </div>
+                        <div class="quiz-option border-2 border-gray-100 p-4 rounded-xl hover:border-accent" onclick="handleQuiz(this, false, 'Sai. Thành thị và nông thôn diễn ra đồng thời, hỗ trợ lẫn nhau, không phải chỉ tập trung ở thành thị.')">
+                            C. Chỉ diễn ra và giành thắng lợi ở các đô thị lớn.
+                        </div>
+                        <div class="quiz-option border-2 border-gray-100 p-4 rounded-xl hover:border-accent" onclick="handleQuiz(this, false, 'Sai. Lực lượng đồng minh chỉ vào sau khi Nhật đã đầu hàng và ta đã giành được chính quyền.')">
+                            D. Diễn ra dưới sự hỗ trợ trực tiếp của quân Đồng minh.
+                        </div>
+                    </div>
+                    <div id="quiz-feedback" class="mt-6 p-4 rounded-xl font-medium hidden text-center"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Navigation Logic
+        const navItems = document.querySelectorAll('.nav-item');
+        const mobileNav = document.getElementById('mobile-nav');
+        const sections = document.querySelectorAll('.section-content');
+
+        function switchSection(targetId) {
+            navItems.forEach(item => {
+                item.classList.toggle('active', item.dataset.target === targetId);
+            });
+            mobileNav.value = targetId;
+            sections.forEach(section => {
+                section.classList.toggle('active', section.id === targetId);
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        navItems.forEach(item => {
+            item.addEventListener('click', () => switchSection(item.dataset.target));
+        });
+
+        mobileNav.addEventListener('change', (e) => switchSection(e.target.value));
+
+        // Roadmap Logic
+        const roadmapData = {
+            phase1: {
+                title: "Giai đoạn 1: Xây nền kiến thức (Tháng 9 - Tháng 2)",
+                content: `
+                    <div class="grid md:grid-cols-2 gap-8 text-gray-700">
+                        <ul class="space-y-4">
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Đọc hiểu bản chất từng bài học trong SGK.</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Vẽ sơ đồ tư duy ngay sau khi học xong một chương.</li>
+                        </ul>
+                        <ul class="space-y-4">
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Nắm vững mốc thời gian chính (Năm).</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Làm bài tập trắc nghiệm cơ bản mức độ nhận biết.</li>
+                        </ul>
+                    </div>`
+            },
+            phase2: {
+                title: "Giai đoạn 2: Tổng ôn Chuyên đề (Tháng 3 - Tháng 4)",
+                content: `
+                    <div class="grid md:grid-cols-2 gap-8 text-gray-700">
+                        <ul class="space-y-4">
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Liên kết các sự kiện theo dòng thời gian xuyên suốt.</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> So sánh các mặt trận, các cương lĩnh chính trị.</li>
+                        </ul>
+                        <ul class="space-y-4">
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Tập trung xử lý các câu hỏi Thông hiểu và Vận dụng.</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Hệ thống hóa từ khóa đặc trưng của từng giai đoạn.</li>
+                        </ul>
+                    </div>`
+            },
+            phase3: {
+                title: "Giai đoạn 3: Luyện đề & Về đích (Tháng 5 - Tháng 6)",
+                content: `
+                    <div class="grid md:grid-cols-2 gap-8 text-gray-700">
+                        <ul class="space-y-4">
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Luyện đề thi thử chuẩn cấu trúc hàng ngày.</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Rèn luyện tâm lý và tốc độ tô phiếu đáp án.</li>
+                        </ul>
+                        <ul class="space-y-4">
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Đặc biệt chú trọng chữa lỗi sai sau mỗi đề.</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-accent rounded-full mr-3"></span> Ôn lại kiến thức lớp 11 (chiếm 10% đề).</li>
+                        </ul>
+                    </div>`
+            }
+        };
+
+        function showRoadmapDetail(phase, element) {
+            document.querySelectorAll('.roadmap-node').forEach(node => node.classList.remove('active-node'));
+            element.classList.add('active-node');
+            const box = document.getElementById('roadmap-detail-box');
+            box.style.opacity = 0;
+            setTimeout(() => {
+                box.innerHTML = `<h4 class="text-2xl font-bold mb-6 text-accent">${roadmapData[phase].title}</h4>${roadmapData[phase].content}`;
+                box.style.opacity = 1;
+            }, 150);
+        }
+
+        // Quiz Logic
+        let quizDone = false;
+        function handleQuiz(element, isCorrect, feedbackMsg) {
+            if (quizDone) return;
+            const feedbackBox = document.getElementById('quiz-feedback');
+            feedbackBox.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'bg-green-50', 'text-green-700');
+            if (isCorrect) {
+                element.classList.add('correct');
+                feedbackBox.classList.add('bg-green-50', 'text-green-700');
+                feedbackBox.innerHTML = "🎯 " + feedbackMsg;
+                quizDone = true;
+                document.querySelectorAll('.quiz-option').forEach(opt => {
+                    if(!opt.classList.contains('correct')) opt.style.opacity = '0.4';
+                });
+            } else {
+                element.classList.add('eliminated');
+                feedbackBox.classList.add('bg-red-50', 'text-red-700');
+                feedbackBox.innerHTML = "💡 " + feedbackMsg;
+            }
+        }
+
+        // Charts
+        window.addEventListener('DOMContentLoaded', () => {
+            const ctxScore = document.getElementById('scoreChart').getContext('2d');
+            new Chart(ctxScore, {
+                type: 'line',
+                data: {
+                    labels: ['Mức 5', 'Mức 6', 'Mức 7', 'Mức 8', 'Mức 9', 'Mức 10'],
+                    datasets: [{
+                        label: 'Tỉ lệ thí sinh (%)',
+                        data: [20, 25, 22, 18, 10, 5],
+                        borderColor: '#1E40AF',
+                        backgroundColor: 'rgba(30, 64, 175, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            const ctxStr = document.getElementById('structureChart').getContext('2d');
+            new Chart(ctxStr, {
+                type: 'doughnut',
+                data: {
+                    labels: ['VN 1919-1975', 'Thế giới', 'Lớp 11', 'Khác'],
+                    datasets: [{
+                        data: [70, 20, 7, 3],
+                        backgroundColor: ['#1E40AF', '#60A5FA', '#93C5FD', '#DBEAFE']
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
